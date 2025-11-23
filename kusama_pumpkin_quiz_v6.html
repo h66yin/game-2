@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kusama Pumpkin Quiz</title>
+
+<style>
+/* ===============================
+   🔶 草間彌生南瓜風背景
+================================ */
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, "微軟正黑體";
+  background: #F7C843;
+}
+
+.polka-dot {
+  position: fixed;
+  border-radius: 50%;
+  background: black;
+  opacity: 0.35;
+  animation: floatDots 12s infinite linear;
+}
+
+@keyframes floatDots {
+  from { transform: translateY(0px); }
+  to { transform: translateY(-1200px); }
+}
+
+/* ===============================
+   🔶 遊戲容器（所有畫面都在裡面）
+================================ */
+#gameContainer {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ===============================
+   🔶 開始畫面
+================================ */
+#startScreen {
+  text-align: center;
+  background: rgba(0,0,0,0.55);
+  padding: 30px;
+  border-radius: 20px;
+  color: white;
+  width: 90%;
+  max-width: 420px;
+}
+
+#startScreen h1 {
+  margin-bottom: 20px;
+  font-size: 32px;
+  letter-spacing: 2px;
+}
+
+.startBtn {
+  background: black;
+  color: yellow;
+  padding: 18px 28px;
+  border: none;
+  border-radius: 12px;
+  font-size: 22px;
+  width: 100%;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.startBtn:hover {
+  background: #222;
+}
+
+
+/* ===============================
+   🔶 題目區塊（之後第 2 段開始補上 JS 控制）
+================================ */
+#quizArea {
+  display: none;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+#questionText {
+  text-align: center;
+  font-size: 26px;
+  padding: 20px;
+  font-weight: bold;
+  color: black;
+}
+
+/* ===============================
+   🔶 答案按鈕（會動、會彈開）
+================================ */
+.option {
+  position: absolute;
+  padding: 12px 18px;
+  background: black;
+  color: #F7C843;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 18px;
+  transition: transform 0.2s;
+}
+
+.option:active {
+  transform: scale(0.9);
+}
+
+/* ===============================
+   🔶 計時器
+================================ */
+#timerDisplay {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 26px;
+  font-weight: bold;
+  color: black;
+}
+
+/* ===============================
+   🔶 結束畫面
+================================ */
+#endScreen {
+  display: none;
+  position: absolute;
+  text-align: center;
+  width: 100%;
+}
+
+#endBox {
+  background: rgba(0,0,0,0.7);
+  padding: 30px;
+  border-radius: 15px;
+  color: white;
+  width: 90%;
+  max-width: 420px;
+  margin: auto;
+}
+
+.retryBtn {
+  margin-top: 15px;
+  background: #F7C843;
+  color: black;
+  padding: 14px 24px;
+  border-radius: 10px;
+  font-size: 20px;
+  cursor: pointer;
+  border: none;
+}
+.retryBtn:hover {
+  background: #ffde59;
+}
+
+</style>
+</head>
+<body>
+
+<!-- 🔶 動態點點背景 -->
+<script>
+for (let i = 0; i < 35; i++) {
+  const dot = document.createElement("div");
+  dot.className = "polka-dot";
+  const size = Math.random() * 80 + 20;
+  dot.style.width = size + "px";
+  dot.style.height = size + "px";
+  dot.style.left = Math.random() * 100 + "%";
+  dot.style.top = Math.random() * 120 + "%";
+  dot.style.animationDuration = (10 + Math.random() * 10) + "s";
+  document.body.appendChild(dot);
+}
+</script>
+
+<div id="gameContainer">
+
+  <!-- 🔶 開始畫面 -->
+  <div id="startScreen">
+    <h1>草間彌生 南瓜知識測驗</h1>
+    <button class="startBtn" onclick="startGame()">開始遊戲</button>
+  </div>
+
+  <!-- 🔶 題目畫面 -->
+  <div id="quizArea">
+    <div id="timerDisplay">15</div>
+    <div id="questionText"></div>
+  </div>
+
+  <!-- 🔶 結束畫面 -->
+  <div id="endScreen">
+    <div id="endBox">
+      <h2 id="finalScore"></h2>
+      <div id="mistakeList"></div>
+      <button class="retryBtn" onclick="restartGame()">重新挑戰</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+/* ==========================================
+   🔶 50 題題庫
+   格式：question（題目）、options（8 選項）、answer（正確）
+========================================== */
+
+const questions = [
+{
+q: "草間彌生是來自哪個國家？",
+o: ["GDP 成長率最高國","日本","太空殖民地","北極研究站","ETF 交易中心","未來城市","歐盟總部","南美雨林"],
+a: "日本"
+},
+{
+q: "她的出生地是哪？",
+o: ["火星基地","長野縣松本市","金融自由港","沙漠農場","海底城市","AI 工業城","北歐冰原","軍事基地"],
+a: "長野縣松本市"
+},
+{
+q: "她最著名的視覺符號？",
+o: ["SWOT 分析圖","GDP 曲線","圓點與網狀","會計科目表","DNA 雙螺旋","衛星軌道","財務報表","CPU 晶片"],
+a: "圓點與網狀"
+},
+{
+q: "圓點與網狀圖案源自？",
+o: ["大數據分析","投資模型","童年幻覺","KPI 表格","國際貿易地圖","AI 演算法","太空望遠鏡畫面","法律條文"],
+a: "童年幻覺"
+},
+{
+q: "她常被歸類於哪種藝術風格？",
+o: ["稅務審核","行銷策略","極簡主義","人力資源管理","供應鏈理論","量子物理","民族音樂","都市計畫"],
+a: "極簡主義"
+},
+{
+q: "她長期創作並居住的地方？",
+o: ["地下防空洞","國際金融中心","山洞","精神療養機構","環太平洋商會","商業旅館","科技園區","海上平台"],
+a: "精神療養機構"
+},
+{
+q: "她用來創造「無限」感的作品？",
+o: ["稅務報表","通貨膨脹曲線","木工桌","無限鏡屋","衛星天線","手機螢幕","水族箱","行銷簡報"],
+a: "無限鏡屋"
+},
+{
+q: "她喜歡南瓜的原因？",
+o: ["財務報表長得像南瓜","南瓜能提高 ROE","社群流量高","童年家裡種南瓜","經濟學老師推薦","區塊鏈 NFT 熱門","物流成本低","電影置入行銷"],
+a: "童年家裡種南瓜"
+},
+{
+q: "她曾創立的時尚品牌主要符號是？",
+o: ["QR code","股票 K 線","斐波那契數列","圓點","AI 機器人臉","供應鏈地圖","會計科目代碼","交通流量圖"],
+a: "圓點"
+},
+{
+q: "她把什麼心理狀態轉成創作？",
+o: ["稅務焦慮","期貨爆倉","KPI 遲交","自己的焦慮與幻覺","投資失利","交通阻塞","社群負評","熬夜報告"],
+a: "自己的焦慮與幻覺"
+},
+{
+q: "她的「積累」作品特點？",
+o: ["股票暴漲暴跌","訂單累積","只用黑白","大量重複貼物件","Excel 堆疊","工廠庫存","數據雲端備份","計算機按鍵"],
+a: "大量重複貼物件"
+},
+{
+q: "無限鏡屋的核心概念？",
+o: ["借貸比率","KPI 追蹤","文字閱讀","鏡子反射出無限","物流成本","衛星測距","眼球錯覺測試","行銷漏斗"],
+a: "鏡子反射出無限"
+},
+{
+q: "她對女性藝術家的影響？",
+o: ["幾乎沒有","財務自由","商管觀察","提升女性藝術家的國際能見度","提供創業基金","開辦 MBA 課程","研究人工智慧","解決交通問題"],
+a: "提升女性藝術家的國際能見度"
+},
+{
+q: "她常在哪些城市展覽？",
+o: ["月球基地","倫敦、巴黎、紐約","南極科考站","亞馬遜叢林","北韓","緬甸高地","海上船隻","會議中心"],
+a: "倫敦、巴黎、紐約"
+},
+{
+q: "「自我消融」的意思是？",
+o: ["逃離公司","忘記信用卡","把畫撕掉","在鏡像中讓自我消失","KPI 重新歸零","減少庫存","停止生產","低頭滑手機"],
+a: "在鏡像中讓自我消失"
+},
+{
+q: "她在拍賣市場的地位？",
+o: ["無人問津","低價處理","只賣紀念品","最受追捧的女性藝術家之一","只限學校拍賣","只能租用","被歸類金融商品","航運業獨買"],
+a: "最受追捧的女性藝術家之一"
+},
+{
+q: "她用圓點覆蓋物件象徵？",
+o: ["通貨膨脹","股票殖利率","智慧財產權","自我與空間界線模糊","稅務申報","跨國貿易","AI 分類模型","地理資訊"],
+a: "自我與空間界線模糊"
+},
+{
+q: "她早年學的是？",
+o: ["會計","法律","稅務","日本畫","商品企劃","電機工程","科學研究","運動訓練"],
+a: "日本畫"
+},
+{
+q: "她的家庭做什麼？",
+o: ["股市交易","法律事務所","餐飲集團","植物育苗與種子","軍火工業","水泥製造","海運轉運","金融科技"],
+a: "植物育苗與種子"
+},
+{
+q: "她曾說若沒有藝術會？",
+o: ["去當 YouTuber","做 AI 工程師","研發火箭","自殺","做物流管理","去念商學院","開咖啡店","出國打工"],
+a: "自殺"
+},
+{
+q: "她在紐約做過哪種創作？",
+o: ["稅務審計","心臟手術","建築規劃","行為藝術","投資理財","政策研究","海報印刷","舞蹈排練"],
+a: "行為藝術"
+},
+{
+q: "《無限鏡屋–南瓜》使用什麼組合？",
+o: ["太陽能板","演算法","資料庫","鏡子 + 南瓜","木製齒輪","熱氣球","鐵軌","風車"],
+a: "鏡子 + 南瓜"
+},
+{
+q: "她常用的創作媒材？",
+o: ["IPO 書","油畫棒","黏土","繪畫、雕塑、裝置、行為、時尚","財報","雷射切割","車床","竹子"],
+a: "繪畫、雕塑、裝置、行為、時尚"
+},
+{
+q: "她為何選擇點與網？",
+o: ["行銷策略","老師叫她","創投建議","因為反映她的幻覺","成本較低","跟潮流","電影效應","朋友建議"],
+a: "因為反映她的幻覺"
+},
+{
+q: "她後期工作室位在哪？",
+o: ["海邊小屋","地下停車場","校園旁","精神療養院附近","股票交易所","觀光旅館","農場","商場"],
+a: "精神療養院附近"
+},
+{
+q: "她合作過的奢侈品牌是？",
+o: ["Tesla","Adidas","McDonald’s","Louis Vuitton","Microsoft","Meta","Costco","IKEA"],
+a: "Louis Vuitton"
+},
+{
+q: "「重複」對她的意義？",
+o: ["打卡","追蹤 KPI","練字","探討存在與時間","增加流量","促銷","社群貼文","記帳"],
+a: "探討存在與時間"
+},
+{
+q: "哪個系列專注於「網」？",
+o: ["食物系列","酒店系列","科技系列","無限網","動物系列","AI 系列","數據系列","工具系列"],
+a: "無限網"
+},
+{
+q: "她作品受什麼影響？",
+o: ["貨幣政策","電子商務","世界盃足球","幻覺、家庭壓力、戰爭","美食","科技","旅遊","商業模式"],
+a: "幻覺、家庭壓力、戰爭"
+},
+{
+q: "哪位藝術家支持過她？",
+o: ["巴菲特","馬斯克","莫內","Donald Judd","張忠謀","教授","班導師","設計師"],
+a: "Donald Judd"
+},
+{
+q: "她是否出版過小說或詩集？",
+o: ["沒出版","財報手冊","只有繪本","有，多本","只有年報","只有散文","只有訪談","私人筆記"],
+a: "有，多本"
+},
+{
+q: "「消失主體」意思是？",
+o: ["公司倒閉","忘記資料","-30% 淨值","自我在作品裡被淡化","學生缺課","KPI 無人填","寵物走失","電力不足"],
+a: "自我在作品裡被淡化"
+},
+{
+q: "《Obliteration Room》特色？",
+o: ["黑白房間","水族箱","無人入場","觀眾貼滿彩色圓點","金屬雕塑","演唱會","法律講座","工廠流程"],
+a: "觀眾貼滿彩色圓點"
+},
+{
+q: "重複與累積象徵？",
+o: ["娛樂","嚇人","商業流量","時間與宇宙延續","銷售堆疊","廢棄物量","情緒管理","建築材料"],
+a: "時間與宇宙延續"
+},
+{
+q: "她是否參與社會議題？",
+o: ["完全沒有","ESG 指標","慈善募款","行為藝術批判權力","教育改革","糧食問題","運動推廣","生態研究"],
+a: "行為藝術批判權力"
+},
+{
+q: "她在藝術市場的重要性？",
+o: ["不受重視","低價商品","小眾收藏","最受追捧女性藝術家之一","只有學生買","公家廳舍收藏","只有數位版","只能租借"],
+a: "最受追捧女性藝術家之一"
+},
+{
+q: "家人反對她創作時，她做了什麼？",
+o: ["放棄","去農場","去咖啡店","偷偷畫畫","彩券投注站","投資股票","學跳舞","做烘焙"],
+a: "偷偷畫畫"
+},
+{
+q: "南瓜象徵什麼？",
+o: ["稅務壓力","神秘學","宗教信仰","安全與童年記憶","工廠產能","行銷活動","工程材料","旅遊紀念"],
+a: "安全與童年記憶"
+},
+{
+q: "《Narcissus Garden》屬於？",
+o: ["財報模型","拼貼","書法作品","鏡球反射裝置","油畫","木雕","陶器","舞蹈"],
+a: "鏡球反射裝置"
+},
+{
+q: "她在東京創立的機構？",
+o: ["南瓜博物館","鏡子研究所","商學院","草間彌生美術館","物流中心","科學研究室","工廠","戲劇學院"],
+a: "草間彌生美術館"
+},
+{
+q: "她的大型展覽常出現什麼？",
+o: ["風景照","花卉","動漫","無限鏡屋與點點裝置","金屬機器","木工","樂器","書法"],
+a: "無限鏡屋與點點裝置"
+},
+{
+q: "她是否與時尚界合作？",
+o: ["沒有","偶爾","只有做襪子","是，有聯名","只做帽子","做毛毯","做模型","只有童裝"],
+a: "是，有聯名"
+},
+{
+q: "她認為創作可以？",
+o: ["賺錢","完成功課","找工作","對抗焦慮","追求流量","養寵物","解數學","學語言"],
+a: "對抗焦慮"
+},
+{
+q: "她使用鏡子的原因？",
+o: ["補光","嚇人","矯正視力","產生無限反射","隱藏瑕疵","增加對比","記錄交通","降低成本"],
+a: "產生無限反射"
+},
+{
+q: "點與網反映她什麼？",
+o: ["情書","食物紀錄","運動日記","她的幻覺與強迫感受","天氣預報","數據分析","宇宙地圖","科學模型"],
+a: "她的幻覺與強迫感受"
+},
+{
+q: "她作品吸引全球的原因？",
+o: ["價格便宜","顏色少","很快完成","結合心理 × 人性","只有一種風格","可以量產","宗教因素","展覽地小"],
+a: "結合心理 × 人性"
+},
+{
+q: "她最常用什麼表現無限？",
+o: ["數學公式","花","樹","圓點","鳥","建築","雪花","山"],
+a: "圓點"
+},
+{
+q: "觀眾最常感受到什麼？",
+o: ["無聊","混亂","靜靜","沉浸與無限","壓抑","古典美感","暴力","失重感"],
+a: "沉浸與無限"
+},
+{
+q: "她的創作動力來源？",
+o: ["手遊","競賽","商業訂單","內在焦慮與幻覺","社群追蹤","老師作業","粉絲留言","交通事故"],
+a: "內在焦慮與幻覺"
+},
+{
+q: "她的作品特色可概括為？",
+o: ["黑白","文字","動物","重複、圓點、鏡像","水墨","舞台劇","木雕","企管圖表"],
+a: "重複、圓點、鏡像"
+}
+];
+
+/* ==========================================
+   🔶 題目狀態
+========================================== */
+let currentIndex = 0;
+let score = 0;
+let mistakes = [];
+let timer;
+let timeLeft = 15;
+
+</script>
+<script>
+
+/* ==================================================
+   🔶 啟動遊戲
+================================================== */
+function startGame() {
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("quizArea").style.display = "block";
+  currentIndex = 0;
+  score = 0;
+  mistakes = [];
+  loadQuestion();
+}
+
+/* ==================================================
+   🔶 題目載入
+================================================== */
+function loadQuestion() {
+  if (currentIndex >= questions.length) {
+    endGame();
+    return;
+  }
+
+  let q = questions[currentIndex];
+
+  document.getElementById("questionText").innerText = 
+      `第 ${currentIndex+1} 題：` + q.q;
+
+  document.querySelectorAll(".option").forEach(x => x.remove());
+
+  // 產生答案
+  createOptions(q.o, q.a);
+
+  // 重置時間
+  timeLeft = 15;
+  document.getElementById("timerDisplay").innerText = timeLeft;
+  clearInterval(timer);
+  timer = setInterval(countDown, 1000);
+}
+
+/* ==================================================
+   🔶 倒數計時
+================================================== */
+function countDown() {
+  timeLeft--;
+  document.getElementById("timerDisplay").innerText = timeLeft;
+
+  if (timeLeft <= 0) {
+    clearInterval(timer);
+    recordMistake("（時間到）");
+    nextQuestion();
+  }
+}
+
+/* ==================================================
+   🔶 產生 8 個飄動答案按鈕 + 彈力互推
+================================================== */
+function createOptions(options, correctAnswer) {
+
+  const quizArea = document.getElementById("quizArea");
+  const screenW = window.innerWidth;
+  const screenH = window.innerHeight;
+
+  options.forEach(text => {
+    
+    const btn = document.createElement("div");
+    btn.className = "option";
+    btn.innerText = text;
+
+    // 初始位置
+    btn.style.left = Math.random() * (screenW - 150) + "px";
+    btn.style.top = (120 + Math.random() * (screenH - 250)) + "px";
+
+    // 點擊事件
+    btn.onclick = function () {
+      clearInterval(timer);
+      if (text === correctAnswer) {
+        score += 2;
+      } else {
+        recordMistake(text);
+      }
+      nextQuestion();
+    };
+
+    quizArea.appendChild(btn);
+
+    // 加入飄動效果
+    floatOption(btn);
+  });
+
+  // 問題：按鈕互相彈開
+  setInterval(pushApart, 60);
+}
+
+/* ==================================================
+   🔶 按鈕隨機飄動
+================================================== */
+function floatOption(btn) {
+  let vx = (Math.random() * 2 - 1) * 1.2;
+  let vy = (Math.random() * 2 - 1) * 1.2;
+
+  function move() {
+    let x = btn.offsetLeft + vx;
+    let y = btn.offsetTop + vy;
+
+    // 邊界反彈
+    if (x < 0 || x > window.innerWidth - btn.offsetWidth) vx *= -1;
+    if (y < 100 || y > window.innerHeight - btn.offsetHeight) vy *= -1;
+
+    btn.style.left = (btn.offsetLeft + vx) + "px";
+    btn.style.top = (btn.offsetTop + vy) + "px";
+
+    requestAnimationFrame(move);
+  }
+
+  move();
+}
+
+/* ==================================================
+   🔶 互相彈開（避免重疊）
+================================================== */
+function pushApart() {
+  const options = Array.from(document.getElementsByClassName("option"));
+
+  for (let i = 0; i < options.length; i++) {
+    for (let j = i + 1; j < options.length; j++) {
+
+      const a = options[i];
+      const b = options[j];
+
+      const ax = a.offsetLeft + a.offsetWidth / 2;
+      const ay = a.offsetTop + a.offsetHeight / 2;
+
+      const bx = b.offsetLeft + b.offsetWidth / 2;
+      const by = b.offsetTop + b.offsetHeight / 2;
+
+      const dx = ax - bx;
+      const dy = ay - by;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const minDist = 120;
+
+      if (dist < minDist) {
+        const angle = Math.atan2(dy, dx);
+        const move = (minDist - dist) / 4;
+
+        a.style.left = (a.offsetLeft + Math.cos(angle) * move) + "px";
+        a.style.top = (a.offsetTop + Math.sin(angle) * move) + "px";
+
+        b.style.left = (b.offsetLeft - Math.cos(angle) * move) + "px";
+        b.style.top = (b.offsetTop - Math.sin(angle) * move) + "px";
+      }
+    }
+  }
+}
+
+/* ==================================================
+   🔶 錯題紀錄
+================================================== */
+function recordMistake(selected) {
+  mistakes.push({
+    q: questions[currentIndex].q,
+    correct: questions[currentIndex].a,
+    chosen: selected
+  });
+}
+
+/* ==================================================
+   🔶 下一題
+================================================== */
+function nextQuestion() {
+  currentIndex++;
+  loadQuestion();
+}
+
+</script>
+<script>
+
+/* ==================================================
+   🔶 遊戲結束
+================================================== */
+function endGame() {
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("endScreen").style.display = "block";
+
+  let scoreText = `您的得分：${score} 分`;
+
+  if (score < 70) {
+    scoreText += `<br><span style='color:yellow;'>未達 70 分，請重新挑戰！</span>`;
+  } else {
+    scoreText += `<br><span style='color:#00FF66;'>恭喜通過測驗！</span>`;
+  }
+
+  document.getElementById("finalScore").innerHTML = scoreText;
+
+  // 列出錯題
+  let listHtml = "<h3>答錯題目清單：</h3>";
+  if (mistakes.length === 0) {
+    listHtml += "<p>全部答對！太厲害了！</p>";
+  } else {
+    mistakes.forEach(m => {
+      listHtml += `
+        <div style="text-align:left; margin-bottom:10px;">
+          <strong>題目：</strong>${m.q}<br>
+          <strong>正確答案：</strong>${m.correct}<br>
+          <strong>你的答案：</strong>${m.chosen}
+        </div>
+      `;
+    });
+  }
+
+  document.getElementById("mistakeList").innerHTML = listHtml;
+}
+
+/* ==================================================
+   🔶 重新開始遊戲
+================================================== */
+function restartGame() {
+  currentIndex = 0;
+  score = 0;
+  mistakes = [];
+
+  document.getElementById("endScreen").style.display = "none";
+  document.getElementById("quizArea").style.display = "block";
+
+  loadQuestion();
+}
+
+</script>
+</body>
+</html>
+
